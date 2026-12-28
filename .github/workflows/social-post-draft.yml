@@ -1,0 +1,42 @@
+name: Draft social media post
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  issues: write
+
+jobs:
+  draft-social-post:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Add social post drafts
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const issue = context.payload.issue;
+            const title = (issue.title || '').trim();
+            const body = (issue.body || '').trim();
+            const sourceUrl = issue.html_url;
+
+            function truncate(value, maxLength) {
+              if (value.length <= maxLength) return value;
+              return `${value.slice(0, maxLength - 1).trim()}…`;
+            }
+
+            const summary = truncate(body.replace(/\s+/g, ' '), 220);
+            const caption = summary
+              ? `📣 ${title}\n\n${summary}\n\nLearn more: ${sourceUrl}\n\n#Marketing #Announcement`
+              : `📣 ${title}\n\nLearn more: ${sourceUrl}\n\n#Marketing #Announcement`;
+
+            const linkedin = summary
+              ? `Exciting update: ${title}\n\n${summary}\n\nRead the full update: ${sourceUrl}`
+              : `Exciting update: ${title}\n\nRead the full update: ${sourceUrl}`;
+
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issue.number,
+              body: `## Social post drafts\n\n### Short-form / X\n\n${truncate(caption, 280)}\n\n### LinkedIn\n\n${truncate(linkedin, 900)}\n\n---\n_Review before publishing._`
+            });
